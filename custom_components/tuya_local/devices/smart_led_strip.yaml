@@ -1,3 +1,26 @@
+# Notes on the raw scene dps, decoded on an LSC Smart Connect strip
+# (protocol 3.5) which reports no dp 25, so the scene select above has no
+# effect on it. Both are write-mostly; the device echoes them back but does
+# not include them in status polls.
+#
+# - dp 102 (rgbic_linerlight_scene): the animated scene. 8 byte header:
+#     00 version (01)
+#     01 scene key - identifies the scene, freely chosen, any value accepted
+#     02 effect id - 01 fade, 02 jump on this device; other values are
+#        accepted and echoed back, but their effect is untested here
+#     03 speed, 04 speed again - always written as a pair by the app;
+#        higher is faster. Differing values are accepted, untested
+#     05-07 reserved (e0 00 00)
+#   Then 8 bytes per colour:
+#     VV HHHH SS 00 00 00 00
+#   with VV brightness 0-100, HHHH hue 0-360, SS saturation 0-100.
+#   Writing this dp also sets dp 21 to "scene" by itself.
+#   Header layout cross-checked against the independent decoding in #5987.
+# - dp 103 (paint_colour_1): the static colour state, not animated. Several
+#   colour blocks written here are displayed at once but do not cycle.
+#   Layout: 00 MM SSSS 00, then HHHH SSSS VVVV per colour, where MM is the
+#   colour mode and hue/saturation/value use the 0-360 and 0-1000 ranges.
+#
 name: LED strip
 products:
   - id: oblx20mxzsclpahi
@@ -181,3 +204,21 @@ entities:
             value: "Easter"
           - dps_val: "28464601011303e803e800000000464601001e03e803e800000000"
             value: "Halloween"
+  - entity: text
+    name: Dynamic scene
+    category: config
+    icon: "mdi:led-strip-variant"
+    dps:
+      - id: 102
+        name: value
+        type: base64
+        optional: true
+  - entity: text
+    name: Static colours
+    category: config
+    icon: "mdi:palette"
+    dps:
+      - id: 103
+        name: value
+        type: base64
+        optional: true
