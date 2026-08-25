@@ -1,3 +1,19 @@
+# Notes on the raw scene dps, decoded on an LSC Smart Connect strip
+# (protocol 3.5) which reports no dp 25, so the scene select above has no
+# effect on it. Both are write-mostly; the device echoes them back but does
+# not include them in status polls.
+#
+# - dp 102 (rgbic_linerlight_scene): the animated scene. 8 byte header,
+#   bytes 3 and 4 are the transition and hold time (higher is faster),
+#   byte 2 is the mode (01 fade, 02 jump). Then 8 bytes per colour:
+#     VV HHHH SS 00 00 00 00
+#   with VV brightness 0-100, HHHH hue 0-360, SS saturation 0-100.
+#   Writing this dp also sets dp 21 to "scene" by itself.
+# - dp 103 (paint_colour_1): the static colour state, not animated. Several
+#   colour blocks written here are displayed at once but do not cycle.
+#   Layout: 00 MM SSSS 00, then HHHH SSSS VVVV per colour, where MM is the
+#   colour mode and hue/saturation/value use the 0-360 and 0-1000 ranges.
+#
 name: LED strip
 products:
   - id: oblx20mxzsclpahi
@@ -181,3 +197,21 @@ entities:
             value: "Easter"
           - dps_val: "28464601011303e803e800000000464601001e03e803e800000000"
             value: "Halloween"
+  - entity: text
+    name: Dynamic scene
+    category: config
+    icon: "mdi:led-strip-variant"
+    dps:
+      - id: 102
+        name: value
+        type: base64
+        optional: true
+  - entity: text
+    name: Static colours
+    category: config
+    icon: "mdi:palette"
+    dps:
+      - id: 103
+        name: value
+        type: base64
+        optional: true
